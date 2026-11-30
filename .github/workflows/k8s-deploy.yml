@@ -128,7 +128,7 @@ jobs:
             "redis-opencrvs-users"
             "s3-opencrvs-users"
             "postgres-admin-user"
-            "opencrvs-country-config-client"
+            "countryconfig-integration-client"
           )
           for secret in "${secrets[@]}"; do
             kubectl get secret $secret -n opencrvs-deps-e2e -o yaml \
