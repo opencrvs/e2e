@@ -64,10 +64,6 @@ jobs:
       # Chart-facing var name kept (feeds --set countryconfig.image.tag).
       # Testland ships in core, so the core sha tags both images.
       COUNTRYCONFIG_IMAGE_TAG: ${{ inputs.core-image-tag }}
-      # MOSIP integration's OpenCRVS system client. Both releases below need it:
-      # countryconfig seeds the client, mosip-api authenticates as it.
-      MOSIP_CLIENT_ID: ${{ secrets.OPENCRVS_MOSIP_CLIENT_ID }}
-      MOSIP_CLIENT_SECRET: ${{ secrets.OPENCRVS_MOSIP_CLIENT_SECRET }}
     runs-on:
       - self-hosted
       - k8s
@@ -155,8 +151,8 @@ jobs:
             --set countryconfig.image.tag="$COUNTRYCONFIG_IMAGE_TAG" \
             --set hostname=$ENV.e2e-k8s.opencrvs.dev \
             --set data_seed.enabled=false \
-            --set countryconfig.env.MOSIP_INTEGRATION_CLIENT_ID="$MOSIP_CLIENT_ID" \
-            --set countryconfig.env.MOSIP_INTEGRATION_CLIENT_SECRET="$MOSIP_CLIENT_SECRET" \
+            --set integrations[0].name=MOSIP \
+            --set integrations[0].secretName=mosip-integration-client \
             --set environment="$ENV" \
             --set platform.repository=${{ inputs.registry }} \
             --set platform.imagePullSecrets[0].name=ghcr-credentials 2>&1 | sed '/USER-SUPPLIED VALUES:/,$d'; STATUS=${PIPESTATUS[0]};
@@ -171,8 +167,6 @@ jobs:
           --set platform.imagePullSecrets[0].name=ghcr-credentials \
           -f k8s-env/mosip-api/values.yaml \
           --set hostname=$ENV.e2e-k8s.opencrvs.dev \
-          --set mosip_api.env.OPENCRVS_CLIENT_ID="$MOSIP_CLIENT_ID" \
-          --set mosip_api.env.OPENCRVS_CLIENT_SECRET="$MOSIP_CLIENT_SECRET" \
           --atomic
       - name: Get notes from Helm release
         run: |
