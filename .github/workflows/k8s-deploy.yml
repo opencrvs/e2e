@@ -151,10 +151,8 @@ jobs:
             --set countryconfig.image.tag="$COUNTRYCONFIG_IMAGE_TAG" \
             --set hostname=$ENV.e2e-k8s.opencrvs.dev \
             --set data_seed.enabled=false \
-            --set integrations[0].name=COUNTRYCONFIG \
-            --set integrations[0].secretName=countryconfig-integration-client \
-            --set integrations[1].name=MOSIP \
-            --set integrations[1].secretName=mosip-integration-client \
+            --set integrations[0].name=MOSIP \
+            --set integrations[0].secretName=mosip-integration-client \
             --set environment="$ENV" \
             --set platform.repository=${{ inputs.registry }} \
             --set platform.imagePullSecrets[0].name=ghcr-credentials 2>&1 | sed '/USER-SUPPLIED VALUES:/,$d'; STATUS=${PIPESTATUS[0]};
