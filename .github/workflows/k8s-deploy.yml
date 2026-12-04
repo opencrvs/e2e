@@ -155,43 +155,17 @@ jobs:
             --set countryconfig.image.tag="$COUNTRYCONFIG_IMAGE_TAG" \
             --set hostname=$ENV.e2e-k8s.opencrvs.dev \
             --set data_seed.enabled=false \
-            --set countryconfig.env.MOSIP_INTEGRATION_CLIENT_ID="$MOSIP_CLIENT_ID" \
-            --set countryconfig.env.MOSIP_INTEGRATION_CLIENT_SECRET="$MOSIP_CLIENT_SECRET" \
+            --set integrations[0].name=COUNTRYCONFIG \
+            --set integrations[0].secretName=countryconfig-integration-client \
+            --set integrations[1].name=MOSIP \
+            --set integrations[1].secretName=mosip-integration-client \
+            --set integrations[1].clientId="$MOSIP_CLIENT_ID" \
+            --set integrations[1].clientSecret="$MOSIP_CLIENT_SECRET" \
             --set environment="$ENV" \
             --set platform.repository=${{ inputs.registry }} \
             --set platform.imagePullSecrets[0].name=ghcr-credentials 2>&1 | sed '/USER-SUPPLIED VALUES:/,$d'; STATUS=${PIPESTATUS[0]};
             kill $STERN_PID 2>/dev/null || true
             exit $STATUS
-      # Events makes an integration only when it has the hash of its secret.
-      # The chart makes the country config client. This step hashes it and
-      # the MOSIP client. In a core branch whose events does not read the
-      # hashes yet, the Secret is not used, so the step is safe for every PR.
-      - name: Write the integration secret hashes
-        run: |
-          set -euo pipefail
-          ns="opencrvs-${ENV}"
-          read_key() {
-            kubectl get secret countryconfig-integration-client -n "$ns" \
-              -o jsonpath="{.data.$1}" | base64 -d
-          }
-          sha() { printf '%s' "$1" | sha256sum | cut -d' ' -f1; }
-
-          cc_id=$(read_key COUNTRYCONFIG_INTEGRATION_CLIENT_ID)
-          cc_secret=$(read_key COUNTRYCONFIG_INTEGRATION_CLIENT_SECRET)
-          for value in "$cc_id" "$cc_secret" "$MOSIP_CLIENT_ID" "$MOSIP_CLIENT_SECRET"; do
-            if [ -z "$value" ]; then
-              echo "::error::A client id or secret is empty. Check countryconfig-integration-client and OPENCRVS_MOSIP_CLIENT_*."
-              exit 1
-            fi
-          done
-
-          hashes=$(jq -cn \
-            --arg cid "$cc_id" --arg chash "$(sha "$cc_secret")" \
-            --arg mid "$MOSIP_CLIENT_ID" --arg mhash "$(sha "$MOSIP_CLIENT_SECRET")" \
-            '{($cid): $chash, ($mid): $mhash}')
-          kubectl create secret generic integration-secret-hashes -n "$ns" \
-            --from-literal=hashes.json="$hashes" \
-            --dry-run=client -o yaml | kubectl apply -f -
       - name: Deploy OpenCRVS MOSIP API
         run: |
           helm upgrade --install mosip-api core/charts/opencrvs-mosip \
