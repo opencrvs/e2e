@@ -26,6 +26,11 @@ on:
         description: core branch
         required: false
         default: 'develop'
+      core-repo:
+        description: core repository (owner/name) to check out charts from
+        required: false
+        default: 'opencrvs/opencrvs-core'
+        type: string
       branch:
         description: e2e branch
         required: false
@@ -75,7 +80,8 @@ jobs:
     uses: ./.github/workflows/k8s-reset-data.yml
     with:
       environment: ${{ github.event.client_payload.stack || inputs.stack }}
-      core-branch: ${{ inputs.core-branch }}
+      core-branch: ${{ github.event.client_payload.core-branch || inputs.core-branch }}
+      core-repo: ${{ github.event.client_payload.core-repo || inputs.core-repo || 'opencrvs/opencrvs-core' }}
     secrets: inherit
 
   cache-node-js:
@@ -135,6 +141,7 @@ jobs:
     with:
       core-image-tag: ${{ github.event.client_payload.core-image-tag || inputs.core-image-tag }}
       core-branch: ${{ github.event.client_payload.core-branch || inputs.core-branch }}
+      core-repo: ${{ github.event.client_payload.core-repo || inputs.core-repo || 'opencrvs/opencrvs-core' }}
       branch: ${{ github.event.client_payload.branch || inputs.branch }}
       countryconfig-image-tag: ${{ github.event.client_payload.countryconfig-image-tag || inputs.countryconfig-image-tag }}
       environment: ${{ github.event.client_payload.stack || inputs.stack }}
@@ -275,10 +282,12 @@ jobs:
       - name: Checkout OpenCRVS helm charts from core repository ${{ inputs.core-image-tag }}
         uses: actions/checkout@v7
         with:
-          repository: opencrvs/opencrvs-core
+          repository: ${{ github.event.client_payload.core-repo || inputs.core-repo || 'opencrvs/opencrvs-core' }}
+          token: ${{ secrets.CORE_REPO_TOKEN || github.token }}
+          persist-credentials: false
           path: core
-          ref: ${{ inputs.core-branch }}
-      - name: Verify branch status ${{ inputs.core-branch }}
+          ref: ${{ github.event.client_payload.core-branch || inputs.core-branch }}
+      - name: Verify branch status ${{ github.event.client_payload.core-branch || inputs.core-branch }}
         working-directory: core
         run: git status
       - name: Get helm release values and Quote specific fields that are commonly numeric
